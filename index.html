@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>মাতৃছায়া - প্রসূতিকল্যান সুবিধা</title>
+
+    <style>
+        /* ফন্ট সেটআপ */
+        @font-face {
+            font-family: 'Nikosh';
+            src: local('Nikosh'), local('Siyam Rupali'), sans-serif;
+        }
+
+        body {
+            font-family: 'Nikosh', Arial, sans-serif;
+            background-color: #f0f2f5;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            gap: 20px;
+        }
+
+        /* ড্যাশবোর্ড / কন্ট্রোল প্যানেল */
+        .controls {
+            width: 350px;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            height: calc(100vh - 40px);
+            overflow-y: auto;
+        }
+
+        .preview-container {
+            flex-grow: 1;
+            display: flex;
+            justify-content: center;
+            overflow-y: auto;
+            height: calc(100vh - 40px);
+        }
+
+        /* A4 Paper Layout (Screen) */
+        .a4-paper {
+            width: 210mm;
+            min-height: 297mm;
+            background: white;
+            padding: 15mm;
+            box-shadow: 0 0 10px rgba(0,0,0,0.2);
+            box-sizing: border-box;
+            font-size: 13pt;
+            color: #000;
+        }
+
+        /* Header & Logo */
+        .header-section {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #000;
+        }
+        #out_logo {
+            max-height: 50px;
+            max-width: 50px;
+            position: absolute;
+            left: 0;
+            display: none;
+        }
+        .header-text { text-align: center; }
+        .header-text h1 { font-size: 16pt; margin: 0; }
+        .header-text h3 { font-size: 12pt; margin: 3px 0 0 0; font-weight: normal; }
+
+        .section-title { font-weight: bold; font-size: 14pt; text-align: center; margin: 10px 0; text-decoration: underline; }
+        .sub-title { font-weight: bold; font-size: 13pt; margin-top: 10px; margin-bottom: 5px; background: #e0e0e0; padding: 2px 5px; }
+
+        /* Tables */
+        table { width: 100%; border-collapse: collapse; margin-bottom: 10px; font-size: 12pt; }
+        th, td { border: 1px solid #000; padding: 5px 8px; text-align: left; vertical-align: middle; }
+        
+        .no-border-table td { border: none; padding: 3px 5px; }
+        .calc-table td { padding: 4px 8px; }
+
+        /* Signatures */
+        .ack-section { margin-top: 10px; font-size: 12pt; line-height: 1.5; }
+        
+        /* Modified for stamp space and 5 signers */
+        .receiver-sig { text-align: right; margin-top: 60px; font-size: 12pt;}
+        .signature-section { margin-top: 40px; display: flex; justify-content: space-between; text-align: center; font-size: 11pt;}
+        .signature-box { border-top: 1px solid #000; width: 18%; padding-top: 5px; }
+
+        /* UI Elements */
+        label { display: block; margin-top: 8px; font-weight: bold; font-size: 13px;}
+        input[type="text"], input[type="number"], input[type="date"], input[type="file"] {
+            width: 100%; padding: 6px; margin-top: 4px; box-sizing: border-box; font-family: 'Nikosh', sans-serif;
+        }
+        button { width: 100%; padding: 10px; margin-top: 10px; color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 15px; font-family: 'Nikosh', sans-serif; }
+        .btn-settings { background: #17a2b8; margin-bottom: 15px; }
+        .btn-download { background: #28a745; margin-top: 15px; }
+        .btn-save { background: #007bff; }
+        .btn-close { background: #dc3545; margin-top: 5px;}
+        .section-divider { border-bottom: 1px solid #ccc; margin: 10px 0; }
+
+        #settingsModal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; }
+        .modal-content { background: white; width: 350px; margin: 50px auto; padding: 20px; border-radius: 8px; }
+
+        /* =========================================
+           PRINT SPECIFIC STYLES (For 1 Page Fit)
+           ========================================= */
+        @page {
+            size: A4 portrait;
+            margin: 10mm 15mm; 
+        }
+        @media print {
+            body { background: white; margin: 0; padding: 0; display: block; }
+            .controls, #settingsModal { display: none !important; }
+            .preview-container { height: auto; overflow: visible; display: block; }
+            .a4-paper { box-shadow: none; margin: 0; padding: 0; width: 100%; min-height: auto; font-size: 12pt; }
+            
+            .calc-table td { padding: 3px 5px !important; }
+            table { margin-bottom: 5px; font-size: 11pt; }
+            .section-title { margin: 5px 0; }
+            .sub-title { margin-top: 5px; margin-bottom: 2px; }
+            
+            /* Print specific margins for signatures */
+            .ack-section { margin-top: 5px; }
+            .receiver-sig { margin-top: 50px; } 
+            .signature-section { margin-top: 40px; }
+            .signature-box { font-size: 10pt; width: 18%; } 
+            
+            table, .signature-section, .receiver-sig { page-break-inside: avoid; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="settingsModal">
+        <div class="modal-content">
+            <h3 style="text-align:left; margin-top:0;">কোম্পানী সেটিংস</h3>
+            <label>কোম্পানীর লোগো আপলোড করুন:</label>
+            <input type="file" id="logoUpload" accept="image/*">
+            
+            <label>কারখানার নাম:</label>
+            <input type="text" id="set_factoryName" placeholder="আপনার কারখানার নাম">
+            
+            <label>কারখানার ঠিকানা:</label>
+            <input type="text" id="set_factoryAddress" placeholder="কারখানার সম্পূর্ণ ঠিকানা">
+            
+            <button class="btn-save" onclick="saveSettings()">সেভ করুন</button>
+            <button class="btn-close" onclick="closeSettings()">বন্ধ করুন</button>
+        </div>
+    </div>
+
+    <div class="controls">
+        <h2 style="text-align:left; margin-bottom: 5px; margin-top:0;">মাতৃছায়া</h2>
+        <button class="btn-settings" onclick="openSettings()">⚙️ সেটিং</button>
+        
+        <div class="section-divider"></div>
+        <label>শ্রমিকের নাম:</label>
+        <input type="text" id="in_name" oninput="updateView()">
+        <label>পদবী:</label>
+        <input type="text" id="in_designation" oninput="updateView()">
+        <label>কার্ড নং:</label>
+        <input type="text" id="in_cardNo" oninput="updateView()">
+        <label>সেকশন/বিভাগ/লাইন:</label>
+        <input type="text" id="in_section" oninput="updateView()">
+        <label>যোগদানের তারিখ:</label>
+        <input type="date" id="in_joinDate" onchange="updateView()">
+        
+        <div class="section-divider"></div>
+        <label>সর্বশেষ কর্মদিবস:</label>
+        <input type="date" id="in_lastWorkDay" onchange="updateView()">
+        <label>সম্ভাব্য সন্তান জন্মদানের তারিখ (EDD):</label>
+        <input type="date" id="in_edd" onchange="updateView()">
+        <label>ছুটি শুরুর তারিখ:</label>
+        <input type="date" id="in_leaveStart" onchange="calculateDates()">
+        <label>ছুটি শেষের তারিখ (অটো):</label>
+        <input type="date" id="in_leaveEnd" readonly>
+        <label>হিসাবযোগ্য কর্ম দিবস:</label>
+        <input type="number" id="in_workingDays" value="26" oninput="updateView()"> 
+        
+        <div class="section-divider"></div>
+        <label>সর্বশেষ ধার্যকৃত মোট মজুরী:</label>
+        <input type="number" id="in_grossWage" oninput="calculateMoney()">
+        <label>হাজিরা বোনাস প্রাপ্ত:</label>
+        <input type="number" id="in_attBonus" value="0" oninput="calculateMoney()">
+        <label>অতিরিক্ত কর্মঘন্টা বাবদ প্রাপ্ত:</label>
+        <input type="number" id="in_overtime" value="0" oninput="calculateMoney()">
+
+        <button class="btn-download" onclick="window.print()">পিডিএফ ডাউনলোড করুন</button>
+    </div>
+
+    <div class="preview-container">
+        <div class="a4-paper" id="print-area">
+            
+            <div class="header-section">
+                <img id="out_logo" src="" alt="Logo">
+                <div class="header-text">
+                    <h1 id="out_factoryName">কারখানার নাম</h1>
+                    <h3 id="out_factoryAddress">কারখানার ঠিকানা</h3>
+                </div>
+            </div>
+
+            <div class="section-title">প্রসূতিকল্যান সুবিধার হিসাব</div>
+
+            <div class="sub-title">ব্যক্তিগত তথ্য</div>
+            <table class="no-border-table">
+                <tr>
+                    <td width="20%">শ্রমিকের নাম</td><td width="30%">: <span id="out_name"></span></td>
+                    <td width="20%">পদবী</td><td width="30%">: <span id="out_designation"></span></td>
+                </tr>
+                <tr>
+                    <td>কার্ড নং</td><td>: <span id="out_cardNo"></span></td>
+                    <td>সেকশন/বিভাগ/লাইন</td><td>: <span id="out_section"></span></td>
+                </tr>
+                <tr>
+                    <td>যোগদানের তারিখ</td><td colspan="3">: <span id="out_joinDate"></span></td>
+                </tr>
+            </table>
+
+            <div class="sub-title">ছুটির সময়সীমা ও কর্মদিবস</div>
+            <table class="no-border-table">
+                <tr>
+                    <td width="40%">সর্বশেষ কর্মদিবস</td><td>: <span id="out_lastWorkDay"></span></td>
+                </tr>
+                <tr>
+                    <td>সম্ভাব্য সন্তান জন্মদানের তারিখ (EDD)</td><td>: <span id="out_edd"></span></td>
+                </tr>
+                <tr>
+                    <td>ছুটি শুরুর তারিখ</td><td>: <span id="out_leaveStart"></span></td>
+                </tr>
+                <tr>
+                    <td>ছুটি শেষের তারিখ</td><td>: <span id="out_leaveEnd"></span></td>
+                </tr>
+                <tr>
+                    <td>হিসাবযোগ্য কর্ম দিবস</td><td>: <span id="out_workingDays">২৬</span> দিন</td>
+                </tr>
+            </table>
+
+            <div class="sub-title" style="background: transparent;">পাওনার হিসাব (বাংলাদেশ শ্রম আইন ২০০৬, সর্বশেষ সংশোধনী ২০২৬ মোতাবেক)</div>
+            <table class="calc-table">
+                <thead>
+                    <tr style="background: #f0f0f0;">
+                        <th width="70%">বিবরণ</th>
+                        <th width="30%" style="text-align: right;">পরিমাণ/তথ্য</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td>সর্বশেষ ধার্যকৃত মোট মজুরী</td><td style="text-align: right;" id="out_grossWage">০</td></tr>
+                    <tr><td>হাজিরা বোনাস প্রাপ্ত</td><td style="text-align: right;" id="out_attBonus">০</td></tr>
+                    <tr><td>অতিরিক্ত কর্মঘন্টা বাবদ প্রাপ্ত</td><td style="text-align: right;" id="out_overtime">০</td></tr>
+                    <tr style="font-weight: bold; background: #fafafa;"><td>মোট প্রাপ্ত আয়</td><td style="text-align: right;" id="out_totalIncome">০</td></tr>
+                    
+                    <tr><td colspan="2" style="text-align: center; font-weight: bold; background: #e0e0e0;">প্রসূতিকল্যান সুবিধার হিসাব</td></tr>
+                    
+                    <tr><td>এক দিনের গড় মজুরী</td><td style="text-align: right;" id="out_dailyWage">০</td></tr>
+                    <tr><td>মোট প্রসূতি সুবিধা</td><td style="text-align: right;" id="out_totalBenefit">০</td></tr>
+                    <tr><td>৬০ দিনের সুবিধা (প্রতি কিস্তিতে)</td><td style="text-align: right;" id="out_halfBenefit">০</td></tr>
+                    <tr><td>স্ট্যাম্প বাবদ কর্তন</td><td style="text-align: right;">২০</td></tr>
+                    <tr style="font-weight: bold; font-size: 13pt;"><td>প্রতি কিস্তির পরিমাণ</td><td style="text-align: right;" id="out_finalInstallment">০</td></tr>
+                    <tr><td colspan="2"><b>কথায়ঃ</b> <span id="out_inWords">শূন্য</span> টাকা মাত্র।</td></tr>
+                </tbody>
+            </table>
+
+            <div class="sub-title">প্রাপ্তি স্বীকার পত্র ও স্বাক্ষর</div>
+            <div class="ack-section">
+                আমি অদ্য ............................................ ইং তারিখ আমার প্রসূতিকল্যাণ সুবিধা বাবদ উপরে উল্লেখিত 
+                <span style="font-size: 14pt;">☐</span> প্রথম / <span style="font-size: 14pt;">☐</span> দ্বিতীয় 
+                কিস্তির টাকা হাতে/ব্যাংক হিসাব/মোবাইল ব্যাংকিং এর মারফত বুঝিয়া পাইলাম।
+            </div>
+            
+            <div class="receiver-sig">
+                ----------------------------------------<br>
+                গ্রহনকারীর স্বাক্ষর ও টিপসহী
+            </div>
+
+            <div class="signature-section">
+                <div class="signature-box">প্রস্তুতকারী</div>
+                <div class="signature-box">মানব সম্পদ বিভাগ</div>
+                <div class="signature-box">কমপ্লায়েন্স বিভাগ</div>
+                <div class="signature-box">হিসাব বিভাগ</div>
+                <div class="signature-box">অনুমোদনকারী</div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // English to Bengali Digits
+        function toBnNum(num) {
+            const bnDigits = ['০','১','২','৩','৪','৫','৬','৭','৮','৯'];
+            return num.toString().replace(/[0-9]/g, w => bnDigits[w]);
+        }
+
+        // Date Formatter (DD/MM/YYYY in Bengali)
+        function formatBnDate(dateString) {
+            if(!dateString) return "";
+            const date = new Date(dateString);
+            const formatted = String(date.getDate()).padStart(2, '0') + '/' + 
+                              String(date.getMonth() + 1).padStart(2, '0') + '/' + 
+                              date.getFullYear();
+            return toBnNum(formatted);
+        }
+
+        // Settings Management
+        function openSettings() { document.getElementById('settingsModal').style.display = 'block'; }
+        function closeSettings() { document.getElementById('settingsModal').style.display = 'none'; }
+        
+        function saveSettings() {
+            const fName = document.getElementById('set_factoryName').value;
+            const fAddress = document.getElementById('set_factoryAddress').value;
+            localStorage.setItem('matrichhaya_factoryName', fName);
+            localStorage.setItem('matrichhaya_factoryAddress', fAddress);
+            loadSettings();
+            closeSettings();
+        }
+
+        // Logo Upload to LocalStorage
+        document.getElementById('logoUpload').addEventListener('change', function(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    localStorage.setItem('matrichhaya_factoryLogo', e.target.result);
+                    loadSettings();
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // Load Initial Settings
+        function loadSettings() {
+            const fName = localStorage.getItem('matrichhaya_factoryName') || 'কারখানার নাম';
+            const fAddress = localStorage.getItem('matrichhaya_factoryAddress') || 'কারখানার ঠিকানা';
+            const logo = localStorage.getItem('matrichhaya_factoryLogo');
+
+            document.getElementById('set_factoryName').value = fName !== 'কারখানার নাম' ? fName : '';
+            document.getElementById('set_factoryAddress').value = fAddress !== 'কারখানার ঠিকানা' ? fAddress : '';
+            
+            document.getElementById('out_factoryName').innerText = fName;
+            document.getElementById('out_factoryAddress').innerText = fAddress;
+
+            if(logo) {
+                const imgEl = document.getElementById('out_logo');
+                imgEl.src = logo;
+                imgEl.style.display = 'block';
+            }
+        }
+
+        // Calculations
+        function calculateDates() {
+            let start = document.getElementById('in_leaveStart').value;
+            if (start) {
+                let d = new Date(start);
+                d.setDate(d.getDate() + 119); // 120 days total
+                document.getElementById('in_leaveEnd').valueAsDate = d;
+            }
+            updateView();
+        }
+
+        function calculateMoney() {
+            let gross = parseFloat(document.getElementById('in_grossWage').value) || 0;
+            let att = parseFloat(document.getElementById('in_attBonus').value) || 0;
+            let ot = parseFloat(document.getElementById('in_overtime').value) || 0;
+            let workDays = parseFloat(document.getElementById('in_workingDays').value) || 26;
+            
+            let totalIncome = gross + att + ot;
+            let dailyWage = workDays > 0 ? (totalIncome / workDays) : 0;
+            let totalBenefit = dailyWage * 120;
+            let halfBenefit = totalBenefit / 2;
+            
+            let finalInstallment = Math.round(halfBenefit - 20);
+
+            if(finalInstallment < 0) finalInstallment = 0;
+
+            document.getElementById('out_grossWage').innerText = toBnNum(gross.toFixed(2));
+            document.getElementById('out_attBonus').innerText = toBnNum(att.toFixed(2));
+            document.getElementById('out_overtime').innerText = toBnNum(ot.toFixed(2));
+            document.getElementById('out_totalIncome').innerText = toBnNum(totalIncome.toFixed(2));
+            
+            document.getElementById('out_dailyWage').innerText = toBnNum(dailyWage.toFixed(2));
+            document.getElementById('out_totalBenefit').innerText = toBnNum(totalBenefit.toFixed(2));
+            document.getElementById('out_halfBenefit').innerText = toBnNum(halfBenefit.toFixed(2));
+            
+            document.getElementById('out_finalInstallment').innerText = toBnNum(finalInstallment);
+            
+            document.getElementById('out_inWords').innerText = numberToBanglaWords(finalInstallment);
+        }
+
+        function updateView() {
+            document.getElementById('out_name').innerText = document.getElementById('in_name').value;
+            document.getElementById('out_designation').innerText = document.getElementById('in_designation').value;
+            document.getElementById('out_cardNo').innerText = toBnNum(document.getElementById('in_cardNo').value);
+            document.getElementById('out_section').innerText = document.getElementById('in_section').value;
+            
+            document.getElementById('out_joinDate').innerText = formatBnDate(document.getElementById('in_joinDate').value);
+            document.getElementById('out_edd').innerText = formatBnDate(document.getElementById('in_edd').value);
+            document.getElementById('out_leaveStart').innerText = formatBnDate(document.getElementById('in_leaveStart').value);
+            document.getElementById('out_leaveEnd').innerText = formatBnDate(document.getElementById('in_leaveEnd').value);
+            document.getElementById('out_lastWorkDay').innerText = formatBnDate(document.getElementById('in_lastWorkDay').value);
+            
+            let wDays = document.getElementById('in_workingDays').value;
+            document.getElementById('out_workingDays').innerText = wDays ? toBnNum(wDays) : '০';
+            calculateMoney();
+        }
+
+        // Taka to Words Algorithm (Bengali)
+        function numberToBanglaWords(number) {
+            if (number === 0) return 'শূন্য';
+            const units = ['', 'এক', 'দুই', 'তিন', 'চার', 'পাঁচ', 'ছয়', 'সাত', 'আট', 'নয়', 'দশ', 'এগারো', 'বারো', 'তেরো', 'চৌদ্দ', 'পনেরো', 'ষোলো', 'সতেরো', 'আঠারো', 'উনিশ'];
+            const tens = ['', '', 'বিশ', 'ত্রিশ', 'চল্লিশ', 'পঞ্চাশ', 'ষাট', 'সত্তর', 'আশি', 'নব্বই'];
+            
+            function convertUnderHundred(n) {
+                if (n < 20) return units[n];
+                let rem = n % 10;
+                let t = Math.floor(n / 10);
+                if(rem === 0) return tens[t];
+                if(t==2) return (rem==1?'একুশ':rem==2?'বাইশ':rem==3?'তেইশ':rem==4?'চব্বিশ':rem==5?'পঁচিশ':rem==6?'ছাব্বিশ':rem==7?'সাতাশ':rem==8?'আঠাশ':'উনত্রিশ');
+                if(t==3) return (rem==1?'একত্রিশ':rem==2?'বত্রিশ':rem==3?'তেত্রিশ':rem==4?'চৌত্রিশ':rem==5?'পঁয়ত্রিশ':rem==6?'ছত্রিশ':rem==7?'সাঁইত্রিশ':rem==8?'আটত্রিশ':'উনচল্লিশ');
+                if(t==4) return (rem==1?'একচল্লিশ':rem==2?'বিয়াল্লিশ':rem==3?'তেতাল্লিশ':rem==4?'চুয়াল্লিশ':rem==5?'পঁয়তাল্লিশ':rem==6?'ছেচল্লিশ':rem==7?'সাতচল্লিশ':rem==8?'আটচল্লিশ':'উনপঞ্চাশ');
+                if(t==5) return (rem==1?'একান্ন':rem==2?'বায়ান্ন':rem==3?'তিপ্পান্ন':rem==4?'চুয়ান্ন':rem==5?'পঞ্চান্ন':rem==6?'ছাপ্পান্ন':rem==7?'সাতান্ন':rem==8?'আটান্ন':'উনষাট');
+                if(t==6) return (rem==1?'একষট্টি':rem==2?'বাষট্টি':rem==3?'তেষট্টি':rem==4?'চৌষট্টি':rem==5?'পঁয়ষট্টি':rem==6?'ছেষট্টি':rem==7?'সাতষট্টি':rem==8?'আটষট্টি':'উনসত্তর');
+                if(t==7) return (rem==1?'একাত্তর':rem==2?'বাহাত্তর':rem==3?'তিয়াত্তর':rem==4?'চুয়াত্তর':rem==5?'পঁচাত্তর':rem==6?'ছিয়াত্তর':rem==7?'সাতাত্তর':rem==8?'আটাত্তর':'উনআশি');
+                if(t==8) return (rem==1?'একাশি':rem==2?'বিরাশি':rem==3?'তিরাশি':rem==4?'চুরাশি':rem==5?'পঁচাশি':rem==6?'ছিয়াশি':rem==7?'সাতাশি':rem==8?'আটাশি':'উননব্বই');
+                if(t==9) return (rem==1?'একানব্বই':rem==2?'বিরানব্বই':rem==3?'তিরানব্বই':rem==4?'চুরানব্বই':rem==5?'পঁচানব্বই':rem==6?'ছিয়ানব্বই':rem==7?'সাতানব্বই':rem==8?'আটানব্বই':'নিরানব্বই');
+            }
+
+            let word = '';
+            let crore = Math.floor(number / 10000000);
+            number %= 10000000;
+            let lakh = Math.floor(number / 100000);
+            number %= 100000;
+            let thousand = Math.floor(number / 1000);
+            number %= 1000;
+            let hundred = Math.floor(number / 100);
+            let rem = number % 100;
+
+            if (crore > 0) word += convertUnderHundred(crore) + ' কোটি ';
+            if (lakh > 0) word += convertUnderHundred(lakh) + ' লাখ ';
+            if (thousand > 0) word += convertUnderHundred(thousand) + ' হাজার ';
+            if (hundred > 0) word += convertUnderHundred(hundred) + ' শত ';
+            if (rem > 0) word += convertUnderHundred(rem);
+
+            return word.trim();
+        }
+
+        // Trigger on load
+        window.onload = loadSettings;
+    </script>
+</body>
+</html>
